@@ -21,6 +21,7 @@
       --text3: #555555;
       --green: #3d7a45;
       --green2: #4caf50;
+      /* overridden at runtime from data.json theme section */
 
       --skyy: #00d4ff;
       --skyy-glow: rgba(0,212,255,0.12);
@@ -490,7 +491,7 @@
   <div class="products-section">
     <div class="products-header">
       <div class="products-title-row">
-        <span class="products-title">Products</span>
+        <span class="products-title" id="productsSectionTitle">Products</span>
         <span class="products-count" id="productsCount"></span>
       </div>
       <div class="filter-wrap" id="filterWrap"></div>
@@ -537,20 +538,33 @@ document.addEventListener('DOMContentLoaded', () => {
     .then(data => {
       CONFIG = data;
       BRANDS = data.brands;
-      applyAppConfig(data.app, data.brandsScreen);
+      applyAppConfig(data.app, data.brandsScreen, data.theme, data.detailScreen);
       renderBrands();
     })
     .catch(err => console.error('Failed to load data.json', err));
 });
 
-function applyAppConfig(app, brandsScreen) {
+function applyAppConfig(app, brandsScreen, theme, detailScreen) {
   if (app.pageTitle)        document.getElementById('pageTitle').textContent = app.pageTitle;
-  if (app.headerLogoSrc)    { document.getElementById('hdrLogo').src = app.headerLogoSrc; }
+  if (app.headerLogoSrc)    document.getElementById('hdrLogo').src = app.headerLogoSrc;
   if (app.headerLogoAlt)    document.getElementById('hdrLogo').alt = app.headerLogoAlt;
   if (app.backButtonLabel)  document.getElementById('backBtnLabel').textContent = app.backButtonLabel;
+
   if (brandsScreen.eyebrow)    document.getElementById('brandsEyebrow').textContent = brandsScreen.eyebrow;
   if (brandsScreen.heading)    document.getElementById('brandsHeading').textContent = brandsScreen.heading;
   if (brandsScreen.subheading) document.getElementById('brandsSubheading').textContent = brandsScreen.subheading;
+
+  if (theme) {
+    const root = document.documentElement.style;
+    if (theme.eyebrowColor)     root.setProperty('--green2', theme.eyebrowColor);
+    if (theme.eyebrowColorDark) root.setProperty('--green',  theme.eyebrowColorDark);
+  }
+
+  if (detailScreen) {
+    if (detailScreen.productsSectionTitle) {
+      document.getElementById('productsSectionTitle').textContent = detailScreen.productsSectionTitle;
+    }
+  }
 }
 
 /* ════════════════════════════
@@ -558,13 +572,14 @@ function applyAppConfig(app, brandsScreen) {
 ════════════════════════════ */
 function renderBrands() {
   const grid = document.getElementById('brandsGrid');
+  const explorePrefix = (CONFIG.detailScreen && CONFIG.detailScreen.exploreButtonPrefix) || 'Explore';
   grid.innerHTML = BRANDS.map(b => `
     <div class="brand-card" data-brand="${b.id}" onclick="openBrand('${b.id}')">
       <div class="brand-card-bg" style="background-image:url('${b.hero}')"></div>
       <div class="brand-card-overlay">
         <img src="${b.logoW}" alt="${b.name}" class="brand-card-logo">
         <p class="brand-card-tagline">${b.tagline}</p>
-        <div class="brand-card-btn">Explore ${b.name} <span style="opacity:.7">›</span></div>
+        <div class="brand-card-btn">${explorePrefix} ${b.name} <span style="opacity:.7">›</span></div>
       </div>
     </div>
   `).join('');
@@ -608,12 +623,14 @@ function showBrands() {
    FILTERS
 ════════════════════════════ */
 function buildFilters(b) {
-  const allTags = ['All', ...new Set(b.products.flatMap(p => p.tags))];
+  const allLabel = (CONFIG.detailScreen && CONFIG.detailScreen.allFilterLabel) || 'All';
+  activeFilter = allLabel;
+  const allTags = [allLabel, ...new Set(b.products.flatMap(p => p.tags))];
   const wrap = document.getElementById('filterWrap');
   wrap.innerHTML = allTags.map(t => `
-    <button class="filter-chip ${t === 'All' ? 'on' : ''}"
+    <button class="filter-chip ${t === allLabel ? 'on' : ''}"
             data-tag="${t}"
-            style="${t === 'All' ? chipStyle(b.color) : ''}"
+            style="${t === allLabel ? chipStyle(b.color) : ''}"
             onclick="applyFilter('${t}',this)">
       ${t}
     </button>
@@ -627,6 +644,7 @@ function chipStyle(color) {
 function applyFilter(tag, btn) {
   activeFilter = tag;
   const color = activeBrand.color;
+  const allLabel = (CONFIG.detailScreen && CONFIG.detailScreen.allFilterLabel) || 'All';
 
   document.querySelectorAll('.filter-chip').forEach(c => {
     c.classList.remove('on');
@@ -638,7 +656,7 @@ function applyFilter(tag, btn) {
   let shown = 0;
   document.querySelectorAll('.prod-card').forEach(card => {
     const tags = card.dataset.tags.split(',');
-    if (tag === 'All' || tags.includes(tag)) {
+    if (tag === allLabel || tags.includes(tag)) {
       card.classList.remove('hidden');
       shown++;
     } else {

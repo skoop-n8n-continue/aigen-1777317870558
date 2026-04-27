@@ -1,4 +1,14 @@
 {
+  "theme": {
+    "eyebrowColor": "#4caf50",
+    "eyebrowColorDark": "#3d7a45"
+  },
+  "detailScreen": {
+    "productsSectionTitle": "Products",
+    "allFilterLabel": "All",
+    "exploreButtonPrefix": "Explore",
+    "noResultsMessage": "No items match that filter."
+  },
   "app": {
     "pageTitle": "Realeaf Botanicals — Brand Collection",
     "headerLogoSrc": "assets/realeaf_logo_white.png",
